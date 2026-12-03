@@ -1,31 +1,37 @@
-let lib = import <nixpkgs/lib>;
+let
+  lib = import <nixpkgs/lib>;
 in
 rec {
-  parse = x:
+  inherit (lib) strings lists attrsets;
+
+  parse =
+    x:
     x
     |> builtins.readFile
-    |> lib.strings.splitString "\n"
-    |> lib.lists.dropEnd 1;
+    |> strings.splitString "\n"
+    |> lists.dropEnd 1;
 
-  occurrences = xs:
+  occurrences =
+    xs:
     xs
-    |> lib.lists.groupBy (n: n)
-    |> lib.mapAttrs (_: xs: builtins.length xs)
-    |> lib.attrsets.attrsToList
-    |> lib.lists.sortOn (x: x.value)
-    ;
+    |> lists.groupBy (n: n)
+    |> attrsets.mapAttrs (_: xs: builtins.length xs)
+    |> attrsets.attrsToList
+    |> lists.sortOn (x: x.value);
 
-  part1 = x: parse x
+  part1 =
+    x:
+    parse x
     |> occurrences
-    |> lib.lists.takeEnd 3
-    |> map (x: lib.strings.toInt x.name)
-    |> lib.lists.foldl builtins.mul 1
-  ;
+    |> lists.takeEnd 3
+    |> map (x: strings.toInt x.name)
+    |> lists.foldl builtins.mul 1;
 
-  part2 = x: parse x
+  part2 =
+    x:
+    parse x
     |> occurrences
-    |> lib.lists.take 3
-    |> map (x: lib.strings.toInt x.name)
-    |> lib.lists.foldl builtins.mul 1
-  ;
+    |> lists.take 3
+    |> map (x: strings.toInt x.name)
+    |> lists.foldl builtins.mul 1;
 }

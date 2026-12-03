@@ -1,18 +1,20 @@
-let lib = import <nixpkgs/lib>;
+let
+  lib = import <nixpkgs/lib>;
 in
 rec {
-  parse = x: x
-  |> builtins.readFile
-  |> lib.strings.split "\n"
-  |> lib.lists.filter (x: !lib.isList x && x != "")
-  |> lib.lists.map (tiles:
-    tiles
-    |> lib.strings.stringToCharacters
-    |> map toInt
-  )
-  ;
+  inherit (lib) strings lists trivial;
+  inherit (trivial) mod;
 
-  toInt = c:
+  parse =
+    x:
+    x
+    |> builtins.readFile
+    |> strings.split "\n"
+    |> lists.filter (x: !lib.isList x && x != "")
+    |> lists.map (tiles: tiles |> strings.stringToCharacters |> map toInt);
+
+  toInt =
+    c:
     {
       "r" = 0;
       "o" = 1;
@@ -20,39 +22,49 @@ rec {
       "g" = 3;
       "b" = 4;
       "v" = 5;
-    }.${c};
-
-  traverse = init: xs: xs
-  |> lib.lists.foldl (acc: next:
-    let distance =
-      if acc.current == next then
-        6
-      else if acc.current < next then
-        next - acc.current
-      else
-        6 + next - acc.current;
-      in
-    {
-      distance = acc.distance + distance;
-      current = next;
     }
-    ) {current= init; distance = 0;}
-  |> (acc: acc.distance);
+    .${c};
 
-  part1 = x: parse x
-    |> lib.lists.take 4
-    |> map (traverse (toInt "r"))
-  ;
+  traverse =
+    init: xs:
+    xs
+    |>
+      lists.foldl
+        (
+          acc: next:
+          let
+            distance =
+              if acc.current == next then
+                6
+              else if acc.current < next then
+                next - acc.current
+              else
+                6 + next - acc.current;
+          in
+          {
+            distance = acc.distance + distance;
+            current = next;
+          }
+        )
+        {
+          current = init;
+          distance = 0;
+        }
+    |> (acc: acc.distance);
 
-  sub1mod6 = n: lib.trivial.mod (n + 6 - 1) 6;
+  part1 = x: parse x |> lists.take 4 |> map (traverse (toInt "r"));
 
-  part2 = x: parse x
-    |> lib.lists.takeEnd 4
-    |> map (sequence:
+  sub1mod6 = n: mod (n + 6 - 1) 6;
+
+  part2 =
+    x:
+    parse x
+    |> lists.takeEnd 4
+    |> map (
+      sequence:
       sequence
       |> map sub1mod6
-      |> lib.lists.sort (p: q: p > q)
+      |> lists.sort (p: q: p > q)
       |> traverse (sub1mod6 (toInt "r"))
-    )
-  ;
+    );
 }
