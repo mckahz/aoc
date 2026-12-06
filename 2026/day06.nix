@@ -48,7 +48,7 @@ rec {
         |> attrsets.filterAttrs (name: _: builtins.elem name vs)
         |> attrsets.mapAttrs (_: os: os |> lists.filter (o: builtins.elem o vs));
     in
-    if vs == [ ] then graph |> builtins.attrNames else refine g';
+    if vs == [ ] then graph |> builtins.attrNames |> lists.head else refine g';
 
   part1 = x: x |> parse |> refine;
 
@@ -96,14 +96,16 @@ rec {
       i: row:
       lists.imap0 (j: c: {
         name = c;
-        value = {
-          x = j;
-          y = i;
-        };
+        value = vec j i;
       }) row
     ) matrix
     |> lists.concatLists
     |> builtins.listToAttrs;
+
+  vec = x: y: {
+    x = x;
+    y = y;
+  };
 
   diff = v: u: {
     x = v.x - u.x;
@@ -176,32 +178,14 @@ rec {
     in
     if builtins.length (builtins.attrNames graph) == 9 then
       part2Using ps {
-        "1" = {
-          x = 11;
-          y = 20;
-        };
-        "2" = {
-          x = 10;
-          y = 22;
-        };
-        "3" = {
-          x = 12;
-          y = 20;
-        };
+        "1" = vec 11 20;
+        "2" = vec 10 22;
+        "3" = vec 12 20;
       } "7"
     else
       part2Using ps {
-        "1" = {
-          x = 47;
-          y = 30;
-        };
-        "2" = {
-          x = 29;
-          y = 59;
-        };
-        "3" = {
-          x = 56;
-          y = 35;
-        };
+        "1" = vec 47 30;
+        "2" = vec 29 59;
+        "3" = vec 56 35;
       } "2026";
 }
