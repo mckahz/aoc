@@ -17,71 +17,39 @@ rec {
     |> lists.dropEnd 1
     |> map strings.stringToCharacters;
 
-  pow = x: n: lists.replicate n x |> lists.foldl builtins.mul 1;
+    smallestSequence = barcode: smallestSequence' barcode 1;
 
-  execute = barcode: inst:
-  if trivial.mod (builtins.length barcode) (builtins.length inst) == 0 then
-    inst |> lists.replicate (builtins.length barcode / builtins.length inst) |> lists.flatten
-  else
-    inst
-    |> lists.replicate (builtins.length barcode / builtins.length inst + 1)
-    |> lists.flatten
-    |> lists.take (builtins.length barcode);
-
-  rle =
-    xs:
-    xs
-    |> lists.imap1 (len: c: lists.take len xs)
-    |> lists.findFirst ( inst: execute xs inst == xs ) null;
-
-  couldMatch = barcode: inst:
-    let simulation = execute barcode inst;
-    in
-    lists.zipListsWith (original: tentative: original == "?" || original == tentative) barcode simulation
-    |> lists.all (x: x)
-  ;
-
-  smallestSequence = barcode:
-        let
-          colors = barcode |> lists.unique |> lists.remove "?";
-        in
-        if colors == [ ] then "?" else smallestSequence' barcode barcode colors |> strings.concatStrings
-       ;
-
-  smallestSequence' =
-    barcode: min: colors:
-    let
-      unknown = lists.findFirstIndex (c: c == "?") null barcode;
-    in
-    if unknown == null then
-      let
-        code = rle barcode;
+    smallestSequence' = barcode: smallest:
+      let inst = barcode |> lists.take smallest;
+          rest = barcode |> lists.drop smallest;
+          works =
+            inst
+            |> lists.imap0 (i: c: {i=i;c=c;})
+            |> lists.all (p:
+              let others =
+                    rest
+                    |> lists.ifilter0 (i: _: trivial.mod i (builtins.length inst) == p.i)
+                    |> lists.unique
+                    |> lists.remove "?";
+              in
+              others == [] || (builtins.length others == 1 && (p.c == "?" || builtins.elem p.c others))
+            );
       in
-      if builtins.length code <= builtins.length min then code else min
-    else
-      colors
-      |> lists.foldl (
-        acc: color:
-        let
-          inst = [(barcode |> lists.take unknown) [ color ]] |> lists.flatten;
-          test = lists.replaceElemAt barcode unknown color;
-        in
-        if couldMatch test inst then
-          smallestSequence' test acc colors
-        else
-          builtins.trace [ test inst ] acc
-      ) min;
+      if smallest == builtins.length barcode || works then
+        smallest
+      else
+        smallestSequence' barcode (smallest + 1)
+    ;
 
   part1 =
     x:
     parse x
     |> map smallestSequence
-    |> map builtins.stringLength
     |> lists.foldl builtins.add 0;
 
   part2 =
     x:
     parse x
-    |> strings.concatStrings
+    |> lists.flatten
     |> smallestSequence;
 }
