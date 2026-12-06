@@ -9,8 +9,6 @@ rec {
     trivial
     ;
 
-  contains = v: edge: edge.v1 == v || edge.v2 == v;
-
   parse =
     x:
     x
